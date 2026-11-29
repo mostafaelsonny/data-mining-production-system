@@ -1,55 +1,113 @@
-"""
-src/regression/preprocessing.py
-===============================
-Regression Preprocessing Pipeline (Energy Consumption)
-Owner: Monzer
-Contract Validator: src.contracts.validate_energy_input
-"""
-
+import os
+import joblib
 import pandas as pd
-import numpy as np
-from sklearn.preprocessing import StandardScaler
+
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+
+from src.contracts import ENERGY_REQUIRED_NUMERIC_FEATURES
+
+
+TARGET_COLUMN = "Appliances"
+DATE_COLUMN = "date"
+
 
 def extract_temporal_features(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Extracts cyclic/temporal features from date column: hour and day of week.
-    """
+    """Extract hour and day_of_week from the date column."""
     df = df.copy()
-    if 'date' in df.columns:
-        df['date'] = pd.to_datetime(df['date'])
-        df['hour'] = df['date'].dt.hour
-        df['day_of_week'] = df['date'].dt.dayofweek
-        df = df.drop(columns=['date'])
+
+    if DATE_COLUMN not in df.columns:
+        raise ValueError(f"Required column '{DATE_COLUMN}' not found.")
+
+    df[DATE_COLUMN] = pd.to_datetime(df[DATE_COLUMN], errors="coerce")
+
+    if df[DATE_COLUMN].isna().any():
+        raise ValueError("Invalid or missing values found in date column.")
+
+    df["hour"] = df[DATE_COLUMN].dt.hour
+    df["day_of_week"] = df[DATE_COLUMN].dt.day_of_week
+
     return df
 
-def prepare_energy_data(filepath: str, test_ratio: float = 0.2):
+
+def prepare_energy_data(
+    filepath: str,
+    test_ratio: float = 0.2,
+    save_preprocessor_path: str = None
+):
     """
-    Preprocesses Appliances Energy dataset with strict Chronological Train/Test split.
+    Load, engineer temporal features, split chronologically,
+    and preprocess energy consumption data.
+
+    Returns:
+        X_train_proc, X_test_proc, y_train, y_test,
+        preprocessor, feature_names
     """
+
+    if not 0 < test_ratio < 1:
+        raise ValueError("test_ratio must be between 0 and 1.")
+
     df = pd.read_csv(filepath)
+
+    if TARGET_COLUMN not in df.columns:
+        raise ValueError(f"Target column '{TARGET_COLUMN}' not found.")
+
     df = extract_temporal_features(df)
-    
-    target_col = 'Appliances'
-    if target_col not in df.columns:
-        raise ValueError(f"Target column '{target_col}' not found in {filepath}")
-        
-    X = df.drop(columns=[target_col])
-    y = df[target_col]
-    feature_names = X.columns.tolist()
-    
-    # Strictly Chronological Split (No Random Shuffling)
+
+    df = df.sort_values(DATE_COLUMN).reset_index(drop=True)
+
+    df = df.drop(columns=[DATE_COLUMN])
+
+    if "lights" in df.columns:
+        df = df.drop(columns=["lights"])
+
+    feature_names = ENERGY_REQUIRED_NUMERIC_FEATURES
+
+    missing_features = [
+        col for col in feature_names if col not in df.columns
+    ]
+
+    if missing_features:
+        raise ValueError(
+            f"Missing required regression features: {missing_features}"
+        )
+
+    X = df[feature_names]
+    y = df[TARGET_COLUMN]
+
     split_idx = int(len(df) * (1 - test_ratio))
-    X_train, X_test = X.iloc[:split_idx], X.iloc[split_idx:]
-    y_train, y_test = y.iloc[:split_idx], y.iloc[split_idx:]
-    
+
+    if split_idx == 0 or split_idx == len(df):
+        raise ValueError("Train/Test split resulted in an empty partition.")
+
+    X_train = X.iloc[:split_idx].copy()
+    X_test = X.iloc[split_idx:].copy()
+
+    y_train = y.iloc[:split_idx].copy()
+    y_test = y.iloc[split_idx:].copy()
+
     preprocessor = Pipeline(steps=[
-        ('imputer', SimpleImputer(strategy='median')),
-        ('scaler', StandardScaler())
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler())
     ])
-    
+
     X_train_proc = preprocessor.fit_transform(X_train)
     X_test_proc = preprocessor.transform(X_test)
-    
-    return X_train_proc, X_test_proc, y_train, y_test, preprocessor, feature_names
+
+    if save_preprocessor_path:
+        directory = os.path.dirname(save_preprocessor_path)
+
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+
+        joblib.dump(preprocessor, save_preprocessor_path)
+
+    return (
+        X_train_proc,
+        X_test_proc,
+        y_train,
+        y_test,
+        preprocessor,
+        feature_names
+    )
