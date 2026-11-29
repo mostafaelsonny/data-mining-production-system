@@ -72,3 +72,16 @@ def test_save_basket_roundtrip(tmp_path):
     save_basket(basket, str(out_path))
 
     pd.testing.assert_frame_equal(pd.read_pickle(out_path), basket)
+def test_recommender_fallback_for_unknown_item():
+    from src.association.recommendations import recommend_products
+    recs = recommend_products(['SOME RARE ITEM'], top_n=3)
+    assert len(recs) == 3
+    assert recs[0]['based_on_rule'] == 'Top popularity fallback'
+
+
+def test_recommender_excludes_cart_items():
+    from src.association.recommendations import recommend_products
+    cart = ['SMALL MARSHMALLOWS PINK BOWL']
+    recs = recommend_products(cart, top_n=3)
+    assert len(recs) > 0
+    assert all(r['recommended_item'] not in cart for r in recs)
