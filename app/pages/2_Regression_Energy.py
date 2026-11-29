@@ -80,26 +80,66 @@ with tab1:
 
 with tab2:
     st.subheader("Model Evaluation Metrics & Artifacts")
-    metrics_path = "results/regression/regression_metrics.csv"
+    
+    # 1. Comparison of 3 Models
+    comp_path = os.path.join(PROJECT_ROOT, "results", "regression", "model_comparison.csv")
+    if os.path.exists(comp_path):
+        st.markdown("### 🏆 3-Model Benchmark (Chronological Evaluation)")
+        comp_df = pd.read_csv(comp_path)
+        st.dataframe(comp_df, use_container_width=True)
+    
+    # 2. Champion Model Held-out Metrics
+    metrics_path = os.path.join(PROJECT_ROOT, "results", "regression", "regression_metrics.csv")
     if os.path.exists(metrics_path):
+        st.markdown("### 📈 Champion Model Held-Out Metrics (20% Chronological Split)")
         m_df = pd.read_csv(metrics_path)
+        col_m1, col_m2, col_m3 = st.columns(3)
+        if "MSE" in m_df.columns:
+            col_m1.metric("Mean Squared Error (MSE)", f"{m_df['MSE'].iloc[0]:.2f}")
+        if "RMSE" in m_df.columns:
+            col_m2.metric("Root Mean Squared Error (RMSE)", f"{m_df['RMSE'].iloc[0]:.2f} Wh")
+        if "R2" in m_df.columns:
+            col_m3.metric("R² Score", f"{m_df['R2'].iloc[0]:.4f}")
         st.dataframe(m_df, use_container_width=True)
     else:
         st.info("Metrics table will be rendered here upon model training completion (Day 4).")
         
+    st.divider()
+    
+    # 3. Diagnostic Plots
+    st.markdown("### 🔬 Model Diagnostic Visualizations")
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown("**Actual vs. Predicted Consumption Plot**")
-        avp_path = "results/regression/actual_vs_predicted.png"
+        avp_path = os.path.join(PROJECT_ROOT, "results", "regression", "actual_vs_predicted.png")
         if os.path.exists(avp_path):
-            st.image(avp_path)
+            st.image(avp_path, use_container_width=True)
         else:
             st.caption("Waiting for actual_vs_predicted.png")
             
     with col_b:
         st.markdown("**Residual Analysis Plot**")
-        res_path = "results/regression/residual_plot.png"
+        res_path = os.path.join(PROJECT_ROOT, "results", "regression", "residual_plot.png")
         if os.path.exists(res_path):
-            st.image(res_path)
+            st.image(res_path, use_container_width=True)
         else:
             st.caption("Waiting for residual_plot.png")
+
+    # 4. Exploratory Data Analysis & Temporal Patterns
+    st.divider()
+    st.markdown("### 🕒 Exploratory Data Analysis & Temporal Patterns")
+    col_c, col_d = st.columns(2)
+    with col_c:
+        st.markdown("**Correlation Heatmap**")
+        corr_path = os.path.join(PROJECT_ROOT, "results", "regression", "correlation_heatmap.png")
+        if os.path.exists(corr_path):
+            st.image(corr_path, use_container_width=True)
+        else:
+            st.caption("Waiting for correlation_heatmap.png")
+    with col_d:
+        st.markdown("**Energy Consumption Time Series**")
+        ts_path = os.path.join(PROJECT_ROOT, "results", "regression", "energy_time_series.png")
+        if os.path.exists(ts_path):
+            st.image(ts_path, use_container_width=True)
+        else:
+            st.caption("Waiting for energy_time_series.png")
