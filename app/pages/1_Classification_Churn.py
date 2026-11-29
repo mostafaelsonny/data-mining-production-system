@@ -4,8 +4,15 @@ app/pages/1_Classification_Churn.py
 Classification Dashboard: Customer Churn Prediction
 """
 
-import streamlit as st
 import os
+import sys
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import streamlit as st
 import pandas as pd
 from src.classification.model import predict_churn
 
@@ -68,7 +75,7 @@ with tab1:
 
 with tab2:
     st.subheader("Model Evaluation Metrics & Artifacts")
-    metrics_path = "results/classification/classification_metrics.csv"
+    metrics_path = os.path.join(PROJECT_ROOT, "results/classification/classification_metrics.csv")
     if os.path.exists(metrics_path):
         m_df = pd.read_csv(metrics_path)
         st.dataframe(m_df, use_container_width=True)
@@ -78,7 +85,7 @@ with tab2:
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown("**Confusion Matrix**")
-        cm_path = "results/classification/confusion_matrix.png"
+        cm_path = os.path.join(PROJECT_ROOT, "results/classification/confusion_matrix.png")
         if os.path.exists(cm_path):
             st.image(cm_path)
         else:
@@ -86,8 +93,26 @@ with tab2:
             
     with col_b:
         st.markdown("**ROC-AUC Curve**")
-        roc_path = "results/classification/roc_curve.png"
+        roc_path = os.path.join(PROJECT_ROOT, "results/classification/roc_curve.png")
         if os.path.exists(roc_path):
             st.image(roc_path)
         else:
             st.caption("Waiting for roc_curve.png")
+
+    comp_csv = os.path.join(PROJECT_ROOT, "results/classification/model_comparison.csv")
+    if os.path.exists(comp_csv):
+        st.divider()
+        st.markdown("**Model Comparison (5-Fold Stratified CV & Held-Out Test)**")
+        st.dataframe(pd.read_csv(comp_csv), use_container_width=True)
+
+    col_c, col_d = st.columns(2)
+    with col_c:
+        pva_path = os.path.join(PROJECT_ROOT, "results/classification/predicted_vs_actual.png")
+        if os.path.exists(pva_path):
+            st.markdown("**Predicted vs. Actual Results**")
+            st.image(pva_path)
+    with col_d:
+        fi_path = os.path.join(PROJECT_ROOT, "results/classification/feature_importance.png")
+        if os.path.exists(fi_path):
+            st.markdown("**Top Churn Drivers (Feature Importance)**")
+            st.image(fi_path)
