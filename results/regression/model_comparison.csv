@@ -1,0 +1,4 @@
+Model,MSE,RMSE,R2,Best Params
+Linear Regression,7417.309684253386,86.12380439955835,0.1050558389879036,{}
+Random Forest Regressor,34599.7255927091,186.01001476455266,-3.1746702928627517,"{'n_estimators': 100, 'min_samples_leaf': 2, 'max_features': 1.0, 'max_depth': 8}"
+XGBoost Regressor,21073.765625,145.16805993399512,-1.542679786682129,"{'subsample': 0.8, 'n_estimators': 250, 'max_depth': 3, 'learning_rate': 0.03, 'colsample_bytree': 0.8}"
