@@ -71,16 +71,29 @@ with tab1:
 
 with tab2:
     st.subheader("Mined Association Rules Catalog")
-    rules_path = "models/association/association_rules.csv"
+    rules_path = os.path.join(PROJECT_ROOT, "models/association/association_rules.csv")
     if os.path.exists(rules_path):
         rules_df = pd.read_csv(rules_path)
         st.dataframe(rules_df[['antecedents_str', 'consequents_str', 'support', 'confidence', 'lift']], use_container_width=True)
     else:
         st.info("Mined rules table will be available here after rule extraction (Day 4).")
         
-    st.markdown("**Rules Scatter Plot (Support vs Confidence colored by Lift)**")
-    plot_path = "results/association/rules_scatter_plot.png"
-    if os.path.exists(plot_path):
-        st.image(plot_path)
-    else:
-        st.caption("Waiting for rules_scatter_plot.png")
+    comp_csv = os.path.join(PROJECT_ROOT, "results/association/algorithm_comparison.csv")
+    if os.path.exists(comp_csv):
+        st.divider()
+        st.markdown("**Algorithm Performance Comparison (Apriori vs. FP-Growth)**")
+        st.dataframe(pd.read_csv(comp_csv), use_container_width=True)
+
+    col_1, col_2 = st.columns(2)
+    with col_1:
+        plot_path = os.path.join(PROJECT_ROOT, "results/association/rules_scatter_plot.png")
+        if os.path.exists(plot_path):
+            st.markdown("**Rules Scatter Plot (Support vs. Confidence colored by Lift)**")
+            st.image(plot_path)
+        else:
+            st.caption("Waiting for rules_scatter_plot.png")
+    with col_2:
+        comp_plot = os.path.join(PROJECT_ROOT, "results/association/algorithm_comparison.png")
+        if os.path.exists(comp_plot):
+            st.markdown("**Execution Time Comparison (Apriori vs. FP-Growth)**")
+            st.image(comp_plot)
