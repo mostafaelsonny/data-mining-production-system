@@ -4,8 +4,15 @@ app/pages/3_Association_Recommendation.py
 Association Rules & Product Recommendation Dashboard
 """
 
-import streamlit as st
 import os
+import sys
+
+# Ensure project root is in sys.path
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import streamlit as st
 import pandas as pd
 from src.association.recommendations import recommend_products
 
@@ -37,14 +44,22 @@ with tab1:
         options=SAMPLE_ITEMS,
         default=["WHITE HANGING HEART T-LIGHT HOLDER"]
     )
+    custom_item = st.text_input(
+        "Optional: Add a custom or rare product name (to test Top Popularity Fallback):",
+        value="",
+        placeholder="e.g., RARE CUSTOM ITEM"
+    )
     
     top_n = st.slider("Number of recommendations to return:", 1, 10, 5)
     
     if st.button("Generate Product Recommendations", use_container_width=True):
-        if not selected:
-            st.warning("Please select at least one item to receive recommendations.")
+        cart_items = list(selected)
+        if custom_item.strip():
+            cart_items.append(custom_item.strip())
+        if not cart_items:
+            st.warning("Please select or enter at least one item to receive recommendations.")
         else:
-            recs = recommend_products(selected, top_n=top_n)
+            recs = recommend_products(cart_items, top_n=top_n)
             st.divider()
             if recs:
                 st.success(f"🎯 Found {len(recs)} Recommended Products (Ranked by Lift & Confidence):")
@@ -64,16 +79,35 @@ with tab1:
 
 with tab2:
     st.subheader("Mined Association Rules Catalog")
-    rules_path = "models/association/association_rules.csv"
+    rules_path = os.path.join(PROJECT_ROOT, "models/association/association_rules.csv")
     if os.path.exists(rules_path):
         rules_df = pd.read_csv(rules_path)
         st.dataframe(rules_df[['antecedents_str', 'consequents_str', 'support', 'confidence', 'lift']], use_container_width=True)
     else:
         st.info("Mined rules table will be available here after rule extraction (Day 4).")
         
-    st.markdown("**Rules Scatter Plot (Support vs Confidence colored by Lift)**")
-    plot_path = "results/association/rules_scatter_plot.png"
-    if os.path.exists(plot_path):
-        st.image(plot_path)
-    else:
-        st.caption("Waiting for rules_scatter_plot.png")
+    comp_csv = os.path.join(PROJECT_ROOT, "results/association/algorithm_comparison.csv")
+    if os.path.exists(comp_csv):
+        st.divider()
+        st.markdown("**Algorithm Performance Comparison (Apriori vs. FP-Growth)**")
+        st.dataframe(pd.read_csv(comp_csv), use_container_width=True)
+
+    col_1, col_2 = st.columns(2)
+    with col_1:
+        plot_path = os.path.join(PROJECT_ROOT, "results/association/rules_scatter_plot.png")
+        if os.path.exists(plot_path):
+            st.markdown("**Rules Scatter Plot (Support vs. Confidence colored by Lift)**")
+            st.image(plot_path, use_container_width=True)
+        else:
+            st.caption("Waiting for rules_scatter_plot.png")
+    with col_2:
+        comp_plot = os.path.join(PROJECT_ROOT, "results/association/algorithm_comparison.png")
+        if os.path.exists(comp_plot):
+            st.markdown("**Execution Time Comparison (Apriori vs. FP-Growth)**")
+            st.image(comp_plot, use_container_width=True)
+
+    top10_plot = os.path.join(PROJECT_ROOT, "results/association/top_10_products.png")
+    if os.path.exists(top10_plot):
+        st.divider()
+        st.markdown("**Exploratory Analysis: Top 10 Most Frequently Purchased Products**")
+        st.image(top10_plot, use_container_width=True)

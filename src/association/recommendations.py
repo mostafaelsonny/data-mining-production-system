@@ -15,7 +15,28 @@ from typing import List, Dict, Any
 from src.contracts import validate_recommendation_input, validate_recommendation_output
 
 RULES_PATH = os.path.join(os.path.dirname(__file__), '../../models/association/association_rules.csv')
+BASKET_PATH = os.path.join(os.path.dirname(__file__), '../../datasets/association/basket_matrix.pkl')
 
+
+def _popular_fallback(selected_set, top_n):
+    basket = pd.read_pickle(BASKET_PATH)
+    counts = basket.sum().sort_values(ascending=False)
+    total = len(basket)
+    out = []
+    for item, n in counts.items():
+        name = str(item).strip().upper()
+        if name in selected_set:
+            continue
+        out.append({
+            'recommended_item': name,
+            'confidence': round(float(n) / total, 3),
+            'lift': 1.0,
+            'support': round(float(n) / total, 3),
+            'based_on_rule': 'Top popularity fallback',
+        })
+        if len(out) == top_n:
+            break
+    return out
 def recommend_products(selected_items: List[str], top_n: int = 5) -> List[Dict[str, Any]]:
     """
     Public recommendation function satisfying Contract #3.
@@ -73,6 +94,8 @@ def recommend_products(selected_items: List[str], top_n: int = 5) -> List[Dict[s
     results = list(recommendations.values())
     results.sort(key=lambda x: (x['lift'], x['confidence']), reverse=True)
     final_output = results[:top_n]
+    if not final_output:
+        final_output = _popular_fallback(selected_set, top_n)    
     
     # 3. Enforce Output Contract
     validate_recommendation_output(final_output)

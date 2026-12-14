@@ -1,0 +1,3 @@
+algorithm,time_seconds,itemsets_found
+Apriori,18.09,478
+FP-Growth,3.53,478
