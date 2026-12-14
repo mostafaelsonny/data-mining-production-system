@@ -49,6 +49,7 @@ def prepare_energy_data(
         raise ValueError("test_ratio must be between 0 and 1.")
 
     df = pd.read_csv(filepath)
+    df = df.drop_duplicates().reset_index(drop=True)
 
     if TARGET_COLUMN not in df.columns:
         raise ValueError(f"Target column '{TARGET_COLUMN}' not found.")

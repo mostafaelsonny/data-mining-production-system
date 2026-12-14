@@ -51,8 +51,9 @@ def clean_retail_data(raw_df_or_path) -> pd.DataFrame:
         df = df[~df['StockCode'].str.upper().isin(NON_PRODUCT_CODES)]
     df = df[~df['Description'].str.upper().isin(NON_PRODUCT_DESC)]
 
-    # 6. Remove bad-debt invoices (start with A)
+    # 6. Remove bad-debt invoices (start with A) and exact duplicate rows
     df = df[~df['InvoiceNo'].str.startswith('A')]
+    df = df.drop_duplicates().reset_index(drop=True)
     return df
 
 

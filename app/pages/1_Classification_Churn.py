@@ -110,9 +110,25 @@ with tab2:
         pva_path = os.path.join(PROJECT_ROOT, "results/classification/predicted_vs_actual.png")
         if os.path.exists(pva_path):
             st.markdown("**Predicted vs. Actual Results**")
-            st.image(pva_path)
+            st.image(pva_path, use_container_width=True)
     with col_d:
         fi_path = os.path.join(PROJECT_ROOT, "results/classification/feature_importance.png")
         if os.path.exists(fi_path):
             st.markdown("**Top Churn Drivers (Feature Importance)**")
-            st.image(fi_path)
+            st.image(fi_path, use_container_width=True)
+
+    st.divider()
+    st.markdown("**Exploratory Analysis & Model Benchmark Plots**")
+    col_e, col_f, col_g = st.columns(3)
+    with col_e:
+        dist_path = os.path.join(PROJECT_ROOT, "results/classification/churn_distribution.png")
+        if os.path.exists(dist_path):
+            st.image(dist_path, caption="Target Class Imbalance (Churn Distribution)", use_container_width=True)
+    with col_f:
+        eda_path = os.path.join(PROJECT_ROOT, "results/classification/eda_relationships.png")
+        if os.path.exists(eda_path):
+            st.image(eda_path, caption="Key EDA Feature Relationships", use_container_width=True)
+    with col_g:
+        mc_path = os.path.join(PROJECT_ROOT, "results/classification/model_comparison.png")
+        if os.path.exists(mc_path):
+            st.image(mc_path, caption="3-Model Metric Comparison", use_container_width=True)
